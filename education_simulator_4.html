@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教育資金シミュレーター｜ホロスプランニング</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;background:#F5F4F0;color:#2C2C2A;padding:16px;max-width:760px;margin:0 auto}
+h1{font-size:16px;font-weight:700;color:#2C2C2A;margin-bottom:4px}
+.sub{font-size:12px;color:#888780;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:0.5px solid #D3D1C7;border-radius:12px;padding:14px}
+.phase-label{font-size:11px;font-weight:600;color:#888780;margin-bottom:10px;letter-spacing:.04em}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap}
+.btn{padding:6px 14px;font-size:13px;border-radius:8px;border:1.5px solid #D3D1C7;background:#fff;color:#888780;cursor:pointer;transition:all .15s;font-weight:400}
+.btn:hover{border-color:#AAA;color:#444}
+.btn.sel-green{background:#E1F5EE;border-color:#1D9E75;color:#085041;font-weight:600}
+.btn.sel-amber{background:#FAEEDA;border-color:#EF9F27;color:#633806;font-weight:600}
+.btn.sel-pink{background:#FBEAF0;border-color:#D4537E;color:#72243E;font-weight:600}
+.btn.sel-purple{background:#EEEDFE;border-color:#7F77DD;color:#534AB7;font-weight:600}
+.btn:disabled{opacity:0.3;cursor:not-allowed}
+.check-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:8px;border:1.5px solid #D3D1C7;background:#fff;cursor:pointer;transition:all .15s;user-select:none}
+.check-toggle input{display:none}
+.dot{width:14px;height:14px;border-radius:3px;border:1.5px solid #D3D1C7;background:#fff;transition:all .15s;flex-shrink:0}
+.lbl{font-size:13px;color:#888780;transition:color .15s}
+.check-toggle.checked{background:#EEEDFE;border-color:#7F77DD}
+.check-toggle.checked .dot{background:#7F77DD;border-color:#7F77DD;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='%23fff' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:10px}
+.check-toggle.checked .lbl{color:#534AB7;font-weight:600}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:480px){.metric-grid{grid-template-columns:repeat(2,1fr)}}
+.metric{background:#fff;border:0.5px solid #D3D1C7;border-radius:10px;padding:9px 11px}
+.ml{font-size:11px;color:#888780}
+.mv{font-size:17px;font-weight:500;color:#2C2C2A}
+.total-box{background:#fff;border:0.5px solid #D3D1C7;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.total-box .t1{font-size:12px;color:#888780;margin-bottom:2px}
+.total-box .t2{font-size:24px;font-weight:500;color:#534AB7}
+.total-box .d1{font-size:12px;color:#888780;margin-bottom:2px}
+.total-box .d2{font-size:16px;font-weight:500;color:#2C2C2A}
+.legend{display:flex;gap:12px;margin-bottom:8px;font-size:12px;color:#888780;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot-legend{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.chart-wrap{position:relative;width:100%;height:240px;margin-bottom:16px;background:#fff;border:0.5px solid #D3D1C7;border-radius:12px;padding:12px}
+.bd-card{background:#fff;border:0.5px solid #D3D1C7;border-radius:12px;padding:14px;margin-bottom:12px}
+.bd-title{font-size:13px;font-weight:500;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{text-align:left;padding:6px 8px;color:#888780;font-weight:500;border-bottom:0.5px solid #E8E7E0;font-size:11px}
+td{padding:5px 8px;border-bottom:0.5px solid #E8E7E0;color:#2C2C2A;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ph-hd td{background:#F5F4F0}
+.source-box{background:#F5F4F0;border-radius:10px;padding:10px 14px;margin-top:12px}
+.source-box p{font-size:11px;color:#888780;margin:2px 0;line-height:1.6}
+.source-box a{color:#534AB7;text-decoration:none}
+.hint{font-size:11px;color:#AAAAAA;margin:0 0 12px}
+.note{font-size:11px;color:#888780;margin:6px 0 0}
+footer{text-align:center;font-size:11px;color:#AAAAAA;margin-top:24px;padding-top:12px;border-top:0.5px solid #E8E7E0}
+</style>
+</head>
+<body>
+
+<h1>教育資金シミュレーター</h1>
+<p class="sub">小学4年生〜大学卒業まで</p>
+<p class="hint">↓ 中学・高校・大学を選択するとグラフと金額が表示されます</p>
+
+<div class="grid">
+  <div class="card">
+    <div class="phase-label">中学受験塾</div>
+    <label class="check-toggle" id="lbl_jj" onclick="toggleCheck('juku_j','lbl_jj')">
+      <input type="checkbox" id="juku_j"><span class="dot"></span><span class="lbl">通う</span>
+    </label>
+    <div class="btn-group" style="margin-top:8px">
+      <button class="btn" onclick="setJuku('j','4',this)" disabled>小4〜</button>
+      <button class="btn" onclick="setJuku('j','5',this)" disabled>小5〜</button>
+      <button class="btn" onclick="setJuku('j','6',this)" disabled>小6のみ</button>
+    </div>
+    <p id="jj_note" class="note" style="display:none"></p>
+  </div>
+  <div class="card">
+    <div class="phase-label">中学校</div>
+    <div class="btn-group">
+      <button class="btn" onclick="setSch('mid','private',this,'green')">私立</button>
+      <button class="btn" onclick="setSch('mid','public',this,'green')">公立</button>
+    </div>
+    <label class="check-toggle" id="lbl_jm" onclick="toggleCheck('juku_m','lbl_jm')">
+      <input type="checkbox" id="juku_m"><span class="dot"></span><span class="lbl">高校受験塾に通う</span>
+    </label>
+    <div class="btn-group" style="margin-top:8px" id="grp_jm">
+      <button class="btn" onclick="setJuku('m','1',this)" disabled>中1〜</button>
+      <button class="btn" onclick="setJuku('m','2',this)" disabled>中2〜</button>
+      <button class="btn" onclick="setJuku('m','3',this)" disabled>中3のみ</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="phase-label">高校</div>
+    <div class="btn-group">
+      <button class="btn" onclick="setSch('hi','private',this,'amber')">私立</button>
+      <button class="btn" onclick="setSch('hi','public',this,'amber')">公立</button>
+    </div>
+    <label class="check-toggle" id="lbl_ju" onclick="toggleCheck('juku_u','lbl_ju')">
+      <input type="checkbox" id="juku_u"><span class="dot"></span><span class="lbl">大学受験塾に通う</span>
+    </label>
+    <div class="btn-group" style="margin-top:8px" id="grp_ju">
+      <button class="btn" onclick="setJuku('u','1',this)" disabled>高1〜</button>
+      <button class="btn" onclick="setJuku('u','2',this)" disabled>高2〜</button>
+      <button class="btn" onclick="setJuku('u','3',this)" disabled>高3のみ</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="phase-label">大学</div>
+    <div class="btn-group">
+      <button class="btn" onclick="setSch('uni','private_lit',this,'pink')">私立文系</button>
+      <button class="btn" onclick="setSch('uni','private_sci',this,'pink')">私立理系</button>
+      <button class="btn" onclick="setSch('uni','national',this,'pink')">国公立</button>
+    </div>
+  </div>
+</div>
+
+<div class="metric-grid">
+  <div class="metric"><p class="ml">受験塾 計</p><p class="mv" id="m0">—</p></div>
+  <div class="metric"><p class="ml">中学校 計</p><p class="mv" id="m1">—</p></div>
+  <div class="metric"><p class="ml">高校 計</p><p class="mv" id="m2">—</p></div>
+  <div class="metric"><p class="ml">大学 計</p><p class="mv" id="m3">—</p></div>
+</div>
+
+<div class="total-box">
+  <div>
+    <p class="t1">10年間 総合計（目安）</p>
+    <p class="t2" id="total">中学・高校・大学を選択してください</p>
+  </div>
+  <div style="border-left:0.5px solid #E8E7E0;padding-left:16px">
+    <p class="d1">公立フルコース（塾なし）との差額</p>
+    <p class="d2" id="diff">—</p>
+  </div>
+</div>
+
+<div class="legend">
+  <span><span class="dot-legend" style="background:#AFA9EC"></span>受験塾</span>
+  <span><span class="dot-legend" style="background:#1D9E75"></span>中学校</span>
+  <span><span class="dot-legend" style="background:#EF9F27"></span>高校</span>
+  <span><span class="dot-legend" style="background:#D4537E"></span>大学</span>
+</div>
+
+<div class="chart-wrap">
+  <canvas id="eduChart"></canvas>
+</div>
+
+<div class="bd-card">
+  <p class="bd-title">費用の内訳</p>
+  <table>
+    <thead><tr>
+      <th style="width:18%">時期</th>
+      <th style="width:38%">内訳項目</th>
+      <th style="width:16%;text-align:right">年間費用</th>
+      <th style="width:28%">備考</th>
+    </tr></thead>
+    <tbody id="bd"></tbody>
+  </table>
+</div>
+
+<div class="source-box">
+  <p style="font-weight:600;color:#2C2C2A;margin:0 0 4px;font-size:12px">出典・参考データ</p>
+  <p>塾費用：<a href="https://www.recruit.co.jp/souken/publish/publication/2023/0221.html" target="_blank">リクルート進学総研「受験・進学に関する調査」2023年</a>、SAPIX・四谷大塚・早稲田アカデミー各塾パンフレット</p>
+  <p>私立中学・高校：<a href="https://www.metro.tokyo.lg.jp/tosei/hodohappyo/press/2024/04/01/24.html" target="_blank">東京都「私立学校の初年度生徒等納付金調査」令和6年度</a></p>
+  <p>高校就学支援金：<a href="https://www.mext.go.jp/a_menu/shotou/mushouka/" target="_blank">文部科学省「高等学校等就学支援金制度」</a>・東京都授業料軽減助成金（上限484,000円）考慮済</p>
+  <p>私立大学：<a href="https://www.mext.go.jp/b_menu/shingi/chukyo/chukyo4/siryo/attach/1420891.htm" target="_blank">文部科学省「私立大学等令和5年度学生納付金調査」</a>（文系約100万/年・理系約130万/年）</p>
+  <p>国公立大学：<a href="https://www.mext.go.jp/a_menu/koutou/shinkou/07021403/1302427.htm" target="_blank">文部科学省「標準的な授業料・入学金」</a>（授業料535,800円・入学金282,000円）</p>
+  <p style="color:#AAAAAA">※金額はすべて目安。学校・地域・世帯収入により変動します。</p>
+</div>
+
+<footer>© Nao Kimura｜FP提案用資料</footer>
+
+<script>
+const S={mid:null,hi:null,uni:null,jStart:null,mStart:null,uStart:null};
+const JJ={'4':[50,70,150,0,0,0,0,0,0,0,0,0,0],'5':[0,70,150,0,0,0,0,0,0,0,0,0,0],'6':[0,0,150,0,0,0,0,0,0,0,0,0,0]};
+const JJT={'4':270,'5':220,'6':150};
+const JJN={'4':'小4〜小6：約270万円','5':'小5〜小6：約220万円','6':'小6のみ：約150万円'};
+const JM={'1':[0,0,0,30,40,60,0,0,0,0,0,0,0],'2':[0,0,0,0,40,60,0,0,0,0,0,0,0],'3':[0,0,0,0,0,60,0,0,0,0,0,0,0]};
+const JMT={'1':130,'2':100,'3':60};
+const JU={'1':[0,0,0,0,0,0,30,35,50,0,0,0,0],'2':[0,0,0,0,0,0,0,35,50,0,0,0,0],'3':[0,0,0,0,0,0,0,0,50,0,0,0,0]};
+const JUT={'1':115,'2':85,'3':50};
+const MC={private:[0,0,0,105,78,85,0,0,0,0,0,0,0],public:[0,0,0,11,11,11,0,0,0,0,0,0,0]};
+const HC={private:[0,0,0,0,0,0,70,45,60,0,0,0,0],public:[0,0,0,0,0,0,20,20,25,0,0,0,0]};
+const UC={private_lit:[0,0,0,0,0,0,0,0,0,125,100,100,100],private_sci:[0,0,0,0,0,0,0,0,0,155,130,130,130],national:[0,0,0,0,0,0,0,0,0,82,54,54,54]};
+const UT={private_lit:425,private_sci:545,national:244};
+const LBL=['小4','小5','小6','中1','中2','中3','高1','高2','高3','大1','大2','大3','大4'];
+const CLR=['#AFA9EC','#AFA9EC','#AFA9EC','#1D9E75','#1D9E75','#1D9E75','#EF9F27','#EF9F27','#EF9F27','#D4537E','#D4537E','#D4537E','#D4537E'];
+const BASE=33+65+244;
+
+function toggleCheck(cbId,lblId){
+  const cb=document.getElementById(cbId);
+  const lbl=document.getElementById(lblId);
+  cb.checked=!cb.checked;
+  lbl.classList.toggle('checked',cb.checked);
+  calc();
+}
+function setSch(phase,val,btn,color){
+  S[phase]=val;
+  btn.parentElement.querySelectorAll('.btn').forEach(b=>b.className='btn');
+  btn.classList.add('btn','sel-'+color);
+  calc();
+}
+function setJuku(type,val,btn){
+  if(type==='j') S.jStart=val;
+  if(type==='m') S.mStart=val;
+  if(type==='u') S.uStart=val;
+  btn.parentElement.querySelectorAll('.btn').forEach(b=>b.className='btn');
+  btn.classList.add('btn','sel-purple');
+  calc();
+}
+function calc(){
+  const jj=document.getElementById('juku_j').checked;
+  const jm=document.getElementById('juku_m').checked;
+  const ju=document.getElementById('juku_u').checked;
+  document.querySelectorAll('#grp_jj_real .btn').forEach(b=>b.disabled=!jj);
+  document.querySelectorAll('#grp_jm .btn').forEach(b=>b.disabled=!jm);
+  document.querySelectorAll('#grp_ju .btn').forEach(b=>b.disabled=!ju);
+  // カード1の塾学年ボタン
+  document.querySelectorAll('.card:nth-child(1) .btn-group .btn').forEach(b=>b.disabled=!jj);
+  const note=document.getElementById('jj_note');
+  if(jj&&S.jStart){note.style.display='block';note.textContent=JJN[S.jStart];}
+  else note.style.display='none';
+  const ready=S.mid&&S.hi&&S.uni;
+  const vals=LBL.map((_,i)=>{
+    if(!ready) return 0;
+    let v=0;
+    if(jj&&S.jStart) v+=JJ[S.jStart][i];
+    if(jm&&S.mStart) v+=JM[S.mStart][i];
+    if(ju&&S.uStart) v+=JU[S.uStart][i];
+    v+=MC[S.mid][i]+HC[S.hi][i]+UC[S.uni][i];
+    return v;
+  });
+  if(ready){
+    const jukuT=(jj&&S.jStart?JJT[S.jStart]:0)+(jm&&S.mStart?JMT[S.mStart]:0)+(ju&&S.uStart?JUT[S.uStart]:0);
+    const midT=S.mid==='private'?268:33;
+    const hiT=S.hi==='private'?175:65;
+    const uniT=UT[S.uni];
+    const total=jukuT+midT+hiT+uniT;
+    document.getElementById('m0').textContent=jukuT?`${jukuT}万円`:'—';
+    document.getElementById('m1').textContent=`${midT}万円`;
+    document.getElementById('m2').textContent=`${hiT}万円`;
+    document.getElementById('m3').textContent=`${uniT}万円`;
+    document.getElementById('total').textContent=`約${total.toLocaleString()}万円`;
+    document.getElementById('diff').textContent=total-BASE===0?'基準（公立フルコース）':`+${(total-BASE).toLocaleString()}万円`;
+  } else {
+    document.getElementById('total').textContent='中学・高校・大学を選択してください';
+    document.getElementById('diff').textContent='—';
+  }
+  if(chart){chart.data.datasets[0].data=vals;chart.update();}
+  else{
+    chart=new Chart(document.getElementById('eduChart'),{
+      type:'bar',
+      data:{labels:LBL,datasets:[{data:vals,backgroundColor:CLR,borderRadius:4,borderSkipped:false}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`  ${c.parsed.y}万円`}}},
+        scales:{
+          x:{grid:{display:false},ticks:{font:{size:11},color:'#888780'}},
+          y:{beginAtZero:true,max:185,ticks:{stepSize:50,callback:v=>v+'万',font:{size:10},color:'#888780'},grid:{color:'rgba(0,0,0,.06)'}}
+        }
+      }
+    });
+  }
+  renderBD(ready?getBD(jj,jm,ju):[]);
+}
+function getBD(jj,jm,ju){
+  const r=[];
+  if(jj&&S.jStart){
+    const s=S.jStart;
+    if(s==='4') r.push({ph:'中学受験塾',gr:'小4',it:'月謝・テキスト代',am:28,nt:'4科目通年'});
+    if(s!=='6') r.push({ph:s==='5'?'中学受験塾':'',gr:'小5',it:'月謝・季節講習・模試',am:55,nt:'夏期講習追加'});
+    r.push({ph:s==='6'?'中学受験塾':'',gr:'小6',it:'月謝・季節講習・模試',am:100,nt:'最盛期'});
+    r.push({ph:'',gr:'小6冬',it:'受験料（複数校）',am:15,nt:'1校2.5〜3万×5〜6校'});
+    r.push({ph:'',gr:'小6冬',it:'入学手続金（入学金）',am:25,nt:'辞退しても原則返金なし'});
+  }
+  if(S.mid==='private'){
+    r.push({ph:'私立中学校',gr:'中1',it:'入学金',am:26,nt:'東京都私立平均'});
+    r.push({ph:'',gr:'中1',it:'授業料',am:48,nt:'年額平均'});
+    r.push({ph:'',gr:'中1',it:'施設費・諸費用',am:20,nt:''});
+    r.push({ph:'',gr:'中1',it:'制服・用品・部活初期費',am:17,nt:'入学時一回限り'});
+    r.push({ph:'',gr:'中2〜3',it:'授業料・施設費（各年）',am:78,nt:'修学旅行積立含む'});
+    r.push({ph:'',gr:'中1〜3',it:'東京都授業料軽減助成金',am:-12,nt:'年額12万×3年＝計36万円還付'});
+  } else {
+    r.push({ph:'公立中学校',gr:'中1〜3',it:'給食費・教材費等（各年）',am:11,nt:'部活費・修学旅行含む'});
+  }
+  if(jm&&S.mStart){
+    const s=S.mStart;
+    if(s==='1') r.push({ph:'高校受験塾',gr:'中1〜2',it:'月謝・テキスト代（各年）',am:30,nt:'内申対策含む'});
+    else if(s==='2') r.push({ph:'高校受験塾',gr:'中2',it:'月謝・テキスト代',am:40,nt:''});
+    r.push({ph:s==='3'?'高校受験塾':'',gr:'中3',it:'月謝・季節講習・模試',am:60,nt:'受験直前期'});
+  }
+  if(S.hi==='private'){
+    r.push({ph:'私立高校',gr:'高1',it:'入学金',am:25,nt:'東京都私立平均'});
+    r.push({ph:'',gr:'高1〜3',it:'授業料',am:0,nt:'就学支援金・都助成で実質無償'});
+    r.push({ph:'',gr:'高1',it:'施設費・諸費用',am:25,nt:'制服・教材・修学旅行積立'});
+    r.push({ph:'',gr:'高2〜3',it:'施設費・諸費用（各年）',am:22,nt:''});
+  } else {
+    r.push({ph:'公立高校',gr:'高1',it:'入学金',am:5,nt:'都立平均'});
+    r.push({ph:'',gr:'高1〜3',it:'授業料',am:0,nt:'就学支援金で実質無償'});
+    r.push({ph:'',gr:'高1〜3',it:'教材費・修学旅行等（各年）',am:20,nt:''});
+  }
+  if(ju&&S.uStart){
+    const s=S.uStart;
+    if(s==='1') r.push({ph:'大学受験塾',gr:'高1〜2',it:'月謝・テキスト（各年）',am:30,nt:''});
+    else if(s==='2') r.push({ph:'大学受験塾',gr:'高2',it:'月謝・テキスト',am:35,nt:''});
+    r.push({ph:s==='3'?'大学受験塾':'',gr:'高3',it:'月謝・季節講習・模試',am:50,nt:'受験料込み'});
+  } else {
+    r.push({ph:'大学受験料',gr:'高3冬',it:'出願料（複数校）',am:10,nt:'1校約3.5万×3校程度'});
+  }
+  if(S.uni==='private_lit'){
+    r.push({ph:'私立大学（文系）',gr:'大1',it:'入学金',am:25,nt:'私立平均'});
+    r.push({ph:'',gr:'大1',it:'授業料・施設費',am:100,nt:'文系平均'});
+    r.push({ph:'',gr:'大2〜4',it:'授業料・施設費（各年）',am:100,nt:''});
+  } else if(S.uni==='private_sci'){
+    r.push({ph:'私立大学（理系）',gr:'大1',it:'入学金',am:25,nt:'私立平均'});
+    r.push({ph:'',gr:'大1',it:'授業料・実験実習費等',am:130,nt:'理系平均'});
+    r.push({ph:'',gr:'大2〜4',it:'授業料・実験実習費等（各年）',am:130,nt:''});
+  } else {
+    r.push({ph:'国公立大学',gr:'大1',it:'入学金',am:28,nt:'標準額28.2万円'});
+    r.push({ph:'',gr:'大1',it:'授業料',am:54,nt:'標準額53.6万円'});
+    r.push({ph:'',gr:'大2〜4',it:'授業料（各年）',am:54,nt:''});
+  }
+  return r;
+}
+function renderBD(rows){
+  const tb=document.getElementById('bd');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="4" style="color:#AAAAAA;padding:12px 8px">上の選択肢を選ぶと内訳が表示されます</td></tr>';return;}
+  tb.innerHTML='';
+  let last='';
+  rows.forEach(r=>{
+    if(r.ph&&r.ph!==last){
+      last=r.ph;
+      const c=r.ph.includes('受験塾')||r.ph.includes('受験料')?'#534AB7':r.ph.includes('中学')?'#085041':r.ph.includes('高校')?'#633806':'#72243E';
+      const th=document.createElement('tr');th.className='ph-hd';
+      th.innerHTML=`<td colspan="4" style="color:${c};padding:7px 8px 4px;font-size:12px;font-weight:600">${r.ph}</td>`;
+      tb.appendChild(th);
+    }
+    const tr=document.createElement('tr');
+    const as=r.am===0?'無償':r.am<0?`−${Math.abs(r.am)}万円`:`約${r.am}万円`;
+    const ac=r.am<0?'#0F6E56':r.am===0?'#888780':'#2C2C2A';
+    tr.innerHTML=`<td style="color:#888780;font-size:12px">${r.gr}</td>
+      <td style="font-size:12px">${r.it}</td>
+      <td style="text-align:right;color:${ac};font-weight:${r.am<0?600:400};font-size:12px">${as}</td>
+      <td style="font-size:11px;color:#888780">${r.nt}</td>`;
+    tb.appendChild(tr);
+  });
+}
+let chart;
+calc();
+</script>
+</body>
+</html>
